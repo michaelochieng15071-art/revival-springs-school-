@@ -1,0 +1,187 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revival Springs School Portal</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: Arial, sans-serif;
+}
+body {
+  margin: 0;
+  background: #f1f5f9;
+  color: #172554;
+}
+header {
+  background: #123b68;
+  color: white;
+  padding: 22px;
+  text-align: center;
+}
+header h2 { margin: 5px; }
+.container {
+  max-width: 500px;
+  margin: 35px auto;
+  padding: 20px;
+}
+.card {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px #0001;
+}
+input, select {
+  width: 100%;
+  padding: 13px;
+  margin: 10px 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+}
+button {
+  background: #123b68;
+  color: white;
+  padding: 13px;
+  border: 0;
+  border-radius: 7px;
+  width: 100%;
+  margin-top: 12px;
+  cursor: pointer;
+}
+button:hover { background: #2563eb; }
+.hidden { display: none; }
+.dashboard {
+  max-width: 850px;
+  margin: 20px auto;
+  padding: 15px;
+}
+.menu {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.menu button {
+  min-height: 85px;
+}
+.stat {
+  background: white;
+  padding: 18px;
+  margin: 10px 0;
+  border-radius: 10px;
+}
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #64748b;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>REVIVAL SPRINGS SCHOOL</h2>
+  <p>School Management Portal</p>
+</header>
+
+<div class="container" id="login">
+  <div class="card">
+    <h2>Welcome Back</h2>
+    <p>Sign in to your school portal</p>
+
+    <input id="username" placeholder="Username">
+    <input id="password" type="password"
+      placeholder="Password">
+
+    <select id="role">
+      <option value="Admin">Administrator</option>
+      <option value="Teacher">Teacher</option>
+      <option value="Parent">Parent / Guardian</option>
+    </select>
+
+    <button onclick="loginUser()">Login</button>
+    <p id="message"></p>
+  </div>
+</div>
+
+<div class="dashboard hidden" id="dashboard">
+  <h2>School Dashboard</h2>
+  <p id="welcome"></p>
+
+  <div class="stat">
+    <h3>Students</h3>
+    <p>Student management</p>
+  </div>
+
+  <div class="menu">
+    <button onclick="showSection('students')">
+      Students
+    </button>
+    <button onclick="showSection('teachers')">
+      Teachers
+    </button>
+    <button onclick="showSection('attendance')">
+      Attendance
+    </button>
+    <button onclick="showSection('fees')">
+      School Fees
+    </button>
+    <button onclick="showSection('guardians')">
+      Parents / Guardians
+    </button>
+    <button onclick="showSection('results')">
+      Academic Results
+    </button>
+  </div>
+
+  <div class="stat" id="section">
+    <h3>Welcome to Revival Springs School</h3>
+    <p>Select a section above.</p>
+  </div>
+
+  <button onclick="logout()">Logout</button>
+</div>
+
+<footer>
+  Revival Springs School © 2026
+</footer>
+
+<script>
+function loginUser() {
+  const username =
+    document.getElementById("username").value;
+  const password =
+    document.getElementById("password").value;
+  const role =
+    document.getElementById("role").value;
+
+  if (!username || !password) {
+    document.getElementById("message").innerText =
+      "Enter your username and password.";
+    return;
+  }
+
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  document.getElementById("welcome").innerText =
+    "Welcome, " + username + " (" + role + ")";
+}
+
+function showSection(section) {
+  document.getElementById("section").innerHTML =
+    "<h3>" + section.toUpperCase() +
+    "</h3><p>This section is ready for development.</p>";
+}
+
+function logout() {
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+}
+</script>
+
+</body>
+</html>
