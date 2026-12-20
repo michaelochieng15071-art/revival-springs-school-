@@ -168,13 +168,24 @@ footer {
 <footer>
   Revival Springs School © 2026
 </footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://lsebuerysrwarsdupoyj.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_rg3_ZvX7QeBvzfHJtWLotQ_vN-1WGED";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
 async function registerUser() {
   const name = document.getElementById("regName").value.trim();
   const email = document.getElementById("regEmail").value.trim();
   const phone = document.getElementById("regPhone").value.trim();
   const password = document.getElementById("regPassword").value;
   const role = document.getElementById("regRole").value;
-
   const message = document.getElementById("regMessage");
 
   if (!name || !email || !phone || !password) {
@@ -183,53 +194,48 @@ async function registerUser() {
   }
 
   if (password.length < 8) {
-    message.innerText = "Password must have at least 8 characters.";
+    message.innerText = "Password must be at least 8 characters.";
     return;
   }
 
-  message.innerText = "Creating your account...";
+  message.innerText = "Creating account...";
 
-  const { data, error } = await supabaseClient.auth.signUp({
-    email: email,
-    password: password,
+  const { error } = await supabaseClient.auth.signUp({
+    email,
+    password,
     options: {
       data: {
         full_name: name,
-        phone: phone,
+        phone,
         requested_role: role
       }
     }
   });
 
+  message.innerText = error
+    ? error.message
+    : "Registration successful. Check your email for confirmation.";
+}
+
+async function loginUser() {
+  const email = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
+
+  const { data, error } = await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+  });
+
   if (error) {
     message.innerText = error.message;
-  } else {
-    message.innerText =
-      "Registration received. Check your email for confirmation.";
-  }
-}
-<<<script>
-function loginUser() {>
-function loginUser() {>
-function loginUser() {
-  const username =
-    document.getElementById("username").value;
-  const password =
-    document.getElementById("password").value;
-  const role =
-    document.getElementById("role").value;
-
-  if (!username || !password) {
-    document.getElementById("message").innerText =
-      "Enter your username and password.";
     return;
   }
 
   document.getElementById("login").classList.add("hidden");
   document.getElementById("dashboard").classList.remove("hidden");
-
   document.getElementById("welcome").innerText =
-    "Welcome, " + username + " (" + role + ")";
+    "Welcome, " + data.user.email;
 }
 
 function showSection(section) {
@@ -238,18 +244,11 @@ function showSection(section) {
     "</h3><p>This section is ready for development.</p>";
 }
 
-function logout() {
+async function logout() {
+  await supabaseClient.auth.signOut();
   document.getElementById("dashboard").classList.add("hidden");
   document.getElementById("login").classList.remove("hidden");
 }
-</script>
-const SUPABASE_URL = "https://lsebuerysrwarsdupoyj.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY = "YOUR_PUBLISHABLE_KEY";
-
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+    </script>
 </body>
 </html>
