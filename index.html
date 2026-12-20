@@ -180,7 +180,7 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_PUBLISHABLE_KEY
 );
 
-async function registerUser() {
+async function registerUser() async function registerUser() {
   const name = document.getElementById("regName").value.trim();
   const email = document.getElementById("regEmail").value.trim();
   const phone = document.getElementById("regPhone").value.trim();
@@ -200,21 +200,25 @@ async function registerUser() {
 
   message.innerText = "Creating account...";
 
-  const { error } = await supabaseClient.auth.signUp({
-    email,
-    password,
+  const { data, error } = await supabaseClient.auth.signUp({
+    email: email,
+    password: password,
     options: {
       data: {
         full_name: name,
-        phone,
+        phone: phone,
         requested_role: role
       }
     }
   });
 
-  message.innerText = error
-    ? error.message
-    : "Registration successful. Check your email for confirmation.";
+  if (error) {
+    message.innerText = error.message;
+    return;
+  }
+
+  message.innerText =
+    "Account created. Check your email for confirmation. Admin approval is required.";
 }
 
 async function loginUser() {
