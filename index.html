@@ -208,9 +208,10 @@ async function registerUser() {
   });
 
   message.innerText = error
-    ? error.message
-    : "Account created. Check your email for confirmation.";
-}
+  ? "ERROR: " + error.message
+  : data.user
+    ? "SUCCESS: " + data.user.email
+    : "No user was returned. Check Supabase settings.";
 
 async function loginUser() {
   const email = document.getElementById("username").value.trim();
