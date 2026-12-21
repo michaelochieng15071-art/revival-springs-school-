@@ -130,7 +130,12 @@ footer {
 <div class="dashboard hidden" id="dashboard">
   <h2>School Dashboard</h2>
   <p id="welcome"></p>
-
+<div id="approvalPanel" class="stat hidden">
+  <h3>Teacher & Parent Approvals</h3>
+  <p>Review new registration requests.</p>
+  <button onclick="loadApprovals()">View Registration Requests</button>
+  <div id="approvalList"></div>
+</div>
   <div class="stat">
     <h3>Students</h3>
     <p>Student management</p>
