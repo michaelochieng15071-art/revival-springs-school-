@@ -211,7 +211,7 @@ async function registerUser() {
   ? "ERROR: " + error.message
   : data.user
     ? "SUCCESS: " + data.user.email
-    : "No user was returned. Check Supabase settings.";
+    : "No user was returned. Check Supabase settings.";}
 
 async function loginUser() {
   const email = document.getElementById("username").value.trim();
