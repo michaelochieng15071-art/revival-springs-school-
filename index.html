@@ -193,16 +193,11 @@ async function registerUser() {
     return;
   }
 
-  if (password.length < 8) {
-    message.innerText = "Password must be at least 8 characters.";
-    return;
-  }
-
   message.innerText = "Creating account...";
 
   const { data, error } = await supabaseClient.auth.signUp({
-    email: email,
-    password: password,
+    email,
+    password,
     options: {
       data: {
         full_name: name,
@@ -212,13 +207,9 @@ async function registerUser() {
     }
   });
 
-  if (error) {
-    message.innerText = error.message;
-    return;
-  }
-
-  message.innerText =
-    "Account created. Check your email for confirmation. Admin approval is required.";
+  message.innerText = error
+    ? error.message
+    : "Account created. Check your email for confirmation.";
 }
 
 async function loginUser() {
