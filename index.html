@@ -245,7 +245,18 @@ async function loginUser() {
   document.getElementById("login").classList.add("hidden");
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("welcome").innerText =
-    "Welcome, " + data.user.email;
+    "Welcome, " + data.user.email;const { data: roleData } = await supabaseClient
+  .from("school_user_roles")
+  .select("role")
+  .eq("user_id", data.user.id)
+  .eq("role", "admin")
+  .maybeSingle();
+
+if (roleData) {
+  document.getElementById("approvalPanel")
+    .classList.remove("hidden");
+  await loadApprovals();
+}
 }
 
 function showSection(section) {
