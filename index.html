@@ -195,23 +195,30 @@ async function registerUser() {
 
   message.innerText = "Creating account...";
 
-  const { data, error } = await supabaseClient.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: name,
-        phone: phone,
-        requested_role: role
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: name,
+          phone: phone,
+          requested_role: role
+        }
       }
-    }
-  });
+    });
 
-  message.innerText = error
-  ? "ERROR: " + error.message
-  : data.user
-    ? "SUCCESS: " + data.user.email
-    : "No user was returned. Check Supabase settings.";}
+    if (error) {
+      message.innerText = "ERROR: " + error.message;
+    } else if (data.user) {
+      message.innerText = "SUCCESS: " + data.user.email;
+    } else {
+      message.innerText = "No user returned.";
+    }
+  } catch (err) {
+    message.innerText = "CONNECTION ERROR: " + err.message;
+  }
+}
 
 async function loginUser() {
   const email = document.getElementById("username").value.trim();
