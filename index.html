@@ -339,17 +339,40 @@ function escapeApprovalText(value) {
   })[char]);
 }
 
+
 async function updateApproval(approvalId, newStatus) {
-  if (!["Approved", "Rejected"].includes(newStatus)) {
-    return;
-  }
+  if (!["Approved", "Rejected"].includes(newStatus)) return;
 
   const confirmed = confirm(
-    "Are you sure you want to mark this registration as " +
-    newStatus + "?"
+    "Are you sure you want to mark this registration as " + newStatus + "?"
   );
 
   if (!confirmed) return;
+
+  const { data: request, error: requestError } = await supabaseClient
+    .from("school_user_approvals")
+    .select("id, requested_role")
+    .eq("id", approvalId)
+    .single();
+
+  if (requestError || !request) {
+    alert("Could not find registration: " + (requestError?.message || ""));
+    return;
+  }
+
+  if (newStatus === "Approved") {
+    const { error: roleError } = await supabaseClient
+      .from("school_user_roles")
+      .insert({
+        user_id: request.id,
+        role: request.requested_role
+      });
+
+    if (roleError) {
+      alert("Role assignment failed: " + roleError.message);
+      return;
+    }
+  }
 
   const { error } = await supabaseClient
     .from("school_user_approvals")
@@ -357,12 +380,14 @@ async function updateApproval(approvalId, newStatus) {
     .eq("id", approvalId);
 
   if (error) {
-    alert("Update failed: " + error.message);
+    alert("Status update failed: " + error.message);
     return;
   }
 
   alert("Registration " + newStatus + " successfully.");
-  loadApprovals();
+  await loadApprovals();
+
+
 }
 </script>
 </body>
