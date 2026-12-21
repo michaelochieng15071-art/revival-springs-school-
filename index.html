@@ -259,6 +259,74 @@ async function logout() {
   document.getElementById("dashboard").classList.add("hidden");
   document.getElementById("login").classList.remove("hidden");
 }
-    </script>
+    
+async function loadApprovals() {
+  const list = document.getElementById("approvalList");
+  list.innerText = "Loading registration requests...";
+
+  const { data: userData } =
+    await supabaseClient.auth.getUser();
+
+  if (!userData.user) {
+    list.innerText = "Please log in first.";
+    return;
+  }
+
+  const { data: roleData, error: roleError } =
+    await supabaseClient
+      .from("school_user_roles")
+      .select("role")
+      .eq("user_id", userData.user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+
+  if (roleError || !roleData) {
+    list.innerText = "Administrator access required.";
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from("school_user_approvals")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.innerText = "Error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.innerText = "No registration requests found.";
+    return;
+  }
+
+  list.innerHTML = data.map(user => `
+    <div class="stat">
+      <strong>${escapeApprovalText(user.full_name)}</strong>
+      <p>Phone: ${escapeApprovalText(user.phone || "")}</p>
+      <p>Role: ${escapeApprovalText(user.requested_role)}</p>
+      <p>Status: ${escapeApprovalText(user.status)}</p>
+      ${user.status === "Pending" ? `
+        <button onclick="updateApproval('${user.id}', 'Approved')">
+          Approve
+        </button>
+        <button onclick="updateApproval('${user.id}', 'Rejected')">
+          Reject
+        </button>
+      ` : ""}
+    </div>
+  `).join("");
+}
+
+function escapeApprovalText(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+</script>
 </body>
 </html>
