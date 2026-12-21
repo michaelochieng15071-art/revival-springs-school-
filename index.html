@@ -327,6 +327,32 @@ function escapeApprovalText(value) {
     "'": "&#39;"
   })[char]);
 }
+
+async function updateApproval(approvalId, newStatus) {
+  if (!["Approved", "Rejected"].includes(newStatus)) {
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are you sure you want to mark this registration as " +
+    newStatus + "?"
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await supabaseClient
+    .from("school_user_approvals")
+    .update({ status: newStatus })
+    .eq("id", approvalId);
+
+  if (error) {
+    alert("Update failed: " + error.message);
+    return;
+  }
+
+  alert("Registration " + newStatus + " successfully.");
+  loadApprovals();
+}
 </script>
 </body>
 </html>
