@@ -338,6 +338,78 @@ function showSection(section) {
       "</h3><p>This section is ready for development.</p>";
   }
 }
+async function saveStudent() {
+  const message = document.getElementById("studentMessage");
+
+  const student = {
+    admission_number: document.getElementById("studentAdmission").value.trim(),
+    full_name: document.getElementById("studentName").value.trim(),
+    gender: document.getElementById("studentGender").value,
+    date_of_birth: document.getElementById("studentDOB").value || null,
+    class_name: document.getElementById("studentClass").value.trim(),
+    guardian_name: document.getElementById("guardianName").value.trim(),
+    guardian_phone: document.getElementById("guardianPhone").value.trim()
+  };
+
+  if (!student.admission_number || !student.full_name) {
+    message.innerText = "Enter admission number and student name.";
+    return;
+  }
+
+  message.innerText = "Saving student...";
+
+  const { error } = await supabaseClient
+    .from("students")
+    .insert(student);
+
+  if (error) {
+    message.innerText = "Error: " + error.message;
+    return;
+  }
+
+  message.innerText = "Student registered successfully.";
+
+  document.getElementById("studentAdmission").value = "";
+  document.getElementById("studentName").value = "";
+  document.getElementById("studentGender").value = "";
+  document.getElementById("studentDOB").value = "";
+  document.getElementById("studentClass").value = "";
+  document.getElementById("guardianName").value = "";
+  document.getElementById("guardianPhone").value = "";
+
+  await loadStudents();
+}
+async function loadStudents() {
+  const list = document.getElementById("studentList");
+
+  list.innerText = "Loading students...";
+
+  const { data, error } = await supabaseClient
+    .from("students")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.innerText = "Error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    list.innerText = "No students registered yet.";
+    return;
+  }
+
+  list.innerHTML = data.map(student => `
+    <div class="stat">
+      <strong>${escapeApprovalText(student.full_name)}</strong>
+      <p>Admission: ${escapeApprovalText(student.admission_number)}</p>
+      <p>Class: ${escapeApprovalText(student.class_name || "")}</p>
+      <p>Gender: ${escapeApprovalText(student.gender || "")}</p>
+    </div>
+  `).join("");
+}
+
+
 
 
 
