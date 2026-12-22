@@ -331,13 +331,51 @@ function showSection(section) {
       <div id="studentList">Loading students...</div>
     `;
 
-    loadStudents();
+        loadStudents();
+
+  } else if (section === "fees") {
+
+    area.innerHTML = `
+      <h3>School Fees Management</h3>
+
+      <h4>Create Student Fee Account</h4>
+
+      <select id="feeStudent">
+        <option value="">Select Student</option>
+      </select>
+
+      <input id="feeYear" type="number"
+        placeholder="Academic Year">
+
+      <select id="feeTerm">
+        <option value="">Select Term</option>
+        <option value="Term 1">Term 1</option>
+        <option value="Term 2">Term 2</option>
+        <option value="Term 3">Term 3</option>
+      </select>
+
+      <input id="feeAmountDue" type="number"
+        placeholder="Total Fees Required">
+
+      <button onclick="saveFeeAccount()">
+        Save Fee Account
+      </button>
+
+      <p id="feeMessage"></p>
+
+      <hr>
+      <h4>Student Fee Accounts</h4>
+      <div id="feeAccountList">Loading...</div>
+    `;
+
+    loadFeeStudents();
+
   } else {
     area.innerHTML =
       "<h3>" + section.toUpperCase() +
       "</h3><p>This section is ready for development.</p>";
   }
-}let editingStudentId = null;
+}
 async function saveStudent() {
   const message = document.getElementById("studentMessage");
 
@@ -593,7 +631,127 @@ async function updateApproval(approvalId, newStatus) {
   alert("Registration " + newStatus + " successfully.");
   await loadApprovals();
 }
+async function loadFeeStudents() {
+  const dropdown = document.getElementById("feeStudent");
 
+  const { data, error } = await supabaseClient
+    .from("students")
+    .select("id, full_name, admission_number")
+    .order("full_name");
+
+  if (error) {
+    dropdown.innerHTML = "<option value=''>Could not load students</option>";
+    document.getElementById("feeMessage").innerText = error.message;
+    return;
+  }
+
+  dropdown.innerHTML = "<option value=''>Select Student</option>";
+
+  data.forEach(student => {
+    const option = document.createElement("option");
+    option.value = student.id;
+    option.textContent =
+      student.full_name + " - " + student.admission_number;
+    dropdown.appendChild(option);
+  });
+
+  loadFeeAccounts();
+}
+
+
+async function saveFeeAccount() {
+  const studentId = document.getElementById("feeStudent").value;
+  const year = Number(document.getElementById("feeYear").value);
+  const term = document.getElementById("feeTerm").value;
+  const amount = Number(document.getElementById("feeAmountDue").value);
+  const message = document.getElementById("feeMessage");
+
+  if (!studentId || !year || !term || !amount || amount < 0) {
+    message.innerText = "Please fill in all fields correctly.";
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from("student_fee_accounts")
+    .insert({
+      student_id: studentId,
+      academic_year: year,
+      term: term,
+      amount_due: amount
+    });
+
+  if (error) {
+    message.innerText = "Error: " + error.message;
+    return;
+  }
+
+  message.innerText = "Fee account saved successfully.";
+
+  document.getElementById("feeYear").value = "";
+  document.getElementById("feeTerm").value = "";
+  document.getElementById("feeAmountDue").value = "";
+
+  loadFeeAccounts();
+}
+
+
+async function loadFeeAccounts() {
+  const list = document.getElementById("feeAccountList");
+
+  const { data: accounts, error } = await supabaseClient
+    .from("student_fee_accounts")
+    .select("*")
+    .order("academic_year", { ascending: false });
+
+  if (error) {
+    list.innerText = "Could not load fee accounts: " + error.message;
+    return;
+  }
+
+  const { data: students, error: studentError } = await supabaseClient
+    .from("students")
+    .select("id, full_name, admission_number");
+
+  if (studentError) {
+    list.innerText = studentError.message;
+    return;
+  }
+
+  const { data: payments, error: paymentError } = await supabaseClient
+    .from("fee_payments")
+    .select("fee_account_id, amount");
+
+  if (paymentError) {
+    list.innerText = paymentError.message;
+    return;
+  }
+
+  if (!accounts || accounts.length === 0) {
+    list.innerText = "No fee accounts have been created yet.";
+    return;
+  }
+
+  list.innerHTML = accounts.map(account => {
+    const student = students.find(s => s.id === account.student_id);
+    const paid = payments
+      .filter(p => p.fee_account_id === account.id)
+      .reduce((total, p) => total + Number(p.amount), 0);
+
+    const balance = Number(account.amount_due) - paid;
+
+    return `
+      <div class="stat">
+        <strong>${escapeApprovalText(student?.full_name || "Unknown student")}</strong>
+        <p>Admission: ${escapeApprovalText(student?.admission_number || "")}</p>
+        <p>Year: ${account.academic_year}</p>
+        <p>Term: ${escapeApprovalText(account.term)}</p>
+        <p>Fees Required: KSh ${Number(account.amount_due).toLocaleString()}</p>
+        <p>Paid: KSh ${paid.toLocaleString()}</p>
+        <p>Balance: KSh ${balance.toLocaleString()}</p>
+      </div>
+    `;
+  }).join("");
+      }
 </script>
 </body>
 </html>
