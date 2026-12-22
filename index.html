@@ -368,6 +368,7 @@ function escapeApprovalText(value) {
 }
 
 
+
 async function updateApproval(approvalId, newStatus) {
   if (!["Approved", "Rejected"].includes(newStatus)) return;
 
@@ -389,20 +390,14 @@ async function updateApproval(approvalId, newStatus) {
   }
 
   if (newStatus === "Approved") {
-  const assignedRole = request.requested_role.toLowerCase();
+    const assignedRole = request.requested_role.toLowerCase();
 
-  const { error: roleError } = await supabaseClient
-    .from("school_user_roles")
-    .insert({
-      user_id: request.id,
-      role: assignedRole
-    });
-
-  if (roleError) {
-    alert("Role assignment failed: " + roleError.message);
-    return;
-  }
-  }
+    const { error: roleError } = await supabaseClient
+      .from("school_user_roles")
+      .insert({
+        user_id: request.id,
+        role: assignedRole
+      });
 
     if (roleError) {
       alert("Role assignment failed: " + roleError.message);
@@ -422,9 +417,8 @@ async function updateApproval(approvalId, newStatus) {
 
   alert("Registration " + newStatus + " successfully.");
   await loadApprovals();
-
-
 }
+
 </script>
 </body>
 </html>
