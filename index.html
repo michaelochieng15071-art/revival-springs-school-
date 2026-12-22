@@ -227,37 +227,65 @@ async function registerUser() {
   }
 }
 
+
 async function loginUser() {
   const email = document.getElementById("username").value.trim();
   const password = document.getElementById("password").value;
   const message = document.getElementById("message");
 
-  const { data, error } = await supabaseClient.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  if (error) {
-    message.innerText = error.message;
+  if (!email || !password) {
+    message.innerText = "Enter your email and password.";
     return;
   }
 
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  document.getElementById("welcome").innerText =
-    "Welcome, " + data.user.email;const { data: roleData } = await supabaseClient
-  .from("school_user_roles")
-  .select("role")
-  .eq("user_id", data.user.id)
-  .eq("role", "admin")
-  .maybeSingle();
+  message.innerText = "Signing in...";
 
-if (roleData) {
-  document.getElementById("approvalPanel")
-    .classList.remove("hidden");
-  await loadApprovals();
+  try {
+    const { data, error } =
+      await supabaseClient.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) {
+      message.innerText = "Login failed: " + error.message;
+      return;
+    }
+
+    const { data: roleData, error: roleError } =
+      await supabaseClient
+        .from("school_user_roles")
+        .select("role")
+        .eq("user_id", data.user.id)
+        .maybeSingle();
+
+    if (roleError) {
+      message.innerText = "Role check failed: " + roleError.message;
+      return;
+    }
+
+    if (!roleData) {
+      message.innerText = "Your account has no assigned role. Contact the administrator.";
+      return;
+    }
+
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("dashboard").classList.remove("hidden");
+
+    document.getElementById("welcome").innerText =
+      "Welcome, " + data.user.email + " (" + roleData.role + ")";
+
+    if (roleData.role === "admin") {
+      document.getElementById("approvalPanel")
+        .classList.remove("hidden");
+      await loadApprovals();
+    }
+
+  } catch (err) {
+    message.innerText = "CONNECTION ERROR: " + err.message;
+  }
 }
-}
+
 
 function showSection(section) {
   document.getElementById("section").innerHTML =
