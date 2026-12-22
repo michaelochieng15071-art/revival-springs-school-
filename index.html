@@ -365,7 +365,7 @@ async function updateApproval(approvalId, newStatus) {
       .from("school_user_roles")
       .insert({
         user_id: request.id,
-        role: request.requested_role
+        role: request.requested_role.toLowerCase()
       });
 
     if (roleError) {
