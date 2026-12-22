@@ -228,10 +228,16 @@ async function registerUser() {
 }
 
 
+
 async function loginUser() {
   const email = document.getElementById("username").value.trim();
   const password = document.getElementById("password").value;
   const message = document.getElementById("message");
+  const approvalPanel = document.getElementById("approvalPanel");
+
+  // Hide admin panel before every login
+  approvalPanel.classList.add("hidden");
+  document.getElementById("approvalList").innerHTML = "";
 
   if (!email || !password) {
     message.innerText = "Enter your email and password.";
@@ -241,23 +247,21 @@ async function loginUser() {
   message.innerText = "Signing in...";
 
   try {
-    const { data, error } =
-      await supabaseClient.auth.signInWithPassword({
-        email,
-        password
-      });
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
+      email,
+      password
+    });
 
     if (error) {
       message.innerText = "Login failed: " + error.message;
       return;
     }
 
-    const { data: roleData, error: roleError } =
-      await supabaseClient
-        .from("school_user_roles")
-        .select("role")
-        .eq("user_id", data.user.id)
-        .maybeSingle();
+    const { data: roleData, error: roleError } = await supabaseClient
+      .from("school_user_roles")
+      .select("role")
+      .eq("user_id", data.user.id)
+      .maybeSingle();
 
     if (roleError) {
       message.innerText = "Role check failed: " + roleError.message;
@@ -265,7 +269,7 @@ async function loginUser() {
     }
 
     if (!roleData) {
-      message.innerText = "Your account has no assigned role. Contact the administrator.";
+      message.innerText = "Your account has no assigned role.";
       return;
     }
 
@@ -276,8 +280,7 @@ async function loginUser() {
       "Welcome, " + data.user.email + " (" + roleData.role + ")";
 
     if (roleData.role === "admin") {
-      document.getElementById("approvalPanel")
-        .classList.remove("hidden");
+      approvalPanel.classList.remove("hidden");
       await loadApprovals();
     }
 
@@ -287,18 +290,25 @@ async function loginUser() {
 }
 
 
+
 function showSection(section) {
   document.getElementById("section").innerHTML =
     "<h3>" + section.toUpperCase() +
     "</h3><p>This section is ready for development.</p>";
 }
 
+
 async function logout() {
   await supabaseClient.auth.signOut();
+
+  document.getElementById("approvalPanel").classList.add("hidden");
+  document.getElementById("approvalList").innerHTML = "";
+
   document.getElementById("dashboard").classList.add("hidden");
   document.getElementById("login").classList.remove("hidden");
+  document.getElementById("message").innerText = "";
 }
-    
+  
 async function loadApprovals() {
   const list = document.getElementById("approvalList");
   list.innerText = "Loading registration requests...";
