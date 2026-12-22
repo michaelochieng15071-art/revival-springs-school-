@@ -294,11 +294,51 @@ async function loginUser() {
 
 
 
+
 function showSection(section) {
-  document.getElementById("section").innerHTML =
-    "<h3>" + section.toUpperCase() +
-    "</h3><p>This section is ready for development.</p>";
+  const area = document.getElementById("section");
+
+  if (section === "students") {
+    area.innerHTML = `
+      <h3>Student Management</h3>
+
+      <h4>Register New Student</h4>
+
+      <input id="studentAdmission" placeholder="Admission Number">
+      <input id="studentName" placeholder="Full Name">
+
+      <select id="studentGender">
+        <option value="">Select Gender</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+      </select>
+
+      <input id="studentDOB" type="date">
+      <input id="studentClass" placeholder="Class">
+      <input id="guardianName" placeholder="Guardian Name">
+      <input id="guardianPhone" placeholder="Guardian Phone">
+
+      <button onclick="saveStudent()">Save Student</button>
+
+      <p id="studentMessage"></p>
+
+      <hr>
+      <h4>Registered Students</h4>
+      <input id="studentSearch"
+        placeholder="Search students"
+        oninput="filterStudents()">
+
+      <div id="studentList">Loading students...</div>
+    `;
+
+    loadStudents();
+  } else {
+    area.innerHTML =
+      "<h3>" + section.toUpperCase() +
+      "</h3><p>This section is ready for development.</p>";
+  }
 }
+
 
 
 async function logout() {
