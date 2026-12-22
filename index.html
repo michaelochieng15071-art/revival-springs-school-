@@ -337,7 +337,7 @@ function showSection(section) {
       "<h3>" + section.toUpperCase() +
       "</h3><p>This section is ready for development.</p>";
   }
-}
+}let editingStudentId = null;
 async function saveStudent() {
   const message = document.getElementById("studentMessage");
 
@@ -358,9 +358,20 @@ async function saveStudent() {
 
   message.innerText = "Saving student...";
 
-  const { error } = await supabaseClient
+  let result;
+
+if (editingStudentId) {
+  result = await supabaseClient
+    .from("students")
+    .update(student)
+    .eq("id", editingStudentId);
+} else {
+  result = await supabaseClient
     .from("students")
     .insert(student);
+}
+
+const { error } = result;
 
   if (error) {
     message.innerText = "Error: " + error.message;
@@ -368,7 +379,7 @@ async function saveStudent() {
   }
 
   message.innerText = "Student registered successfully.";
-
+editingStudentId = null;
   document.getElementById("studentAdmission").value = "";
   document.getElementById("studentName").value = "";
   document.getElementById("studentGender").value = "";
@@ -399,19 +410,44 @@ async function loadStudents() {
     return;
   }
 
-  list.innerHTML = data.map(student => `
+list.innerHTML = data.map(student => `
     <div class="stat">
       <strong>${escapeApprovalText(student.full_name)}</strong>
       <p>Admission: ${escapeApprovalText(student.admission_number)}</p>
       <p>Class: ${escapeApprovalText(student.class_name || "")}</p>
       <p>Gender: ${escapeApprovalText(student.gender || "")}</p>
+      <button onclick="editStudent('${student.id}')">Edit Student</button>
     </div>
   `).join("");
 }
 
 
 
+async function editStudent(studentId) {
+  const { data, error } = await supabaseClient
+    .from("students")
+    .select("*")
+    .eq("id", studentId)
+    .single();
 
+  if (error) {
+    alert("Could not load student: " + error.message);
+    return;
+  }
+
+  editingStudentId = studentId;
+
+  document.getElementById("studentAdmission").value = data.admission_number || "";
+  document.getElementById("studentName").value = data.full_name || "";
+  document.getElementById("studentGender").value = data.gender || "";
+  document.getElementById("studentDOB").value = data.date_of_birth || "";
+  document.getElementById("studentClass").value = data.class_name || "";
+  document.getElementById("guardianName").value = data.guardian_name || "";
+  document.getElementById("guardianPhone").value = data.guardian_phone || "";
+
+  document.getElementById("studentMessage").innerText =
+    "Editing student. Make changes and click Save Student.";
+}
 function filterStudents() {
   const search = document.getElementById("studentSearch")
     .value.toLowerCase();
