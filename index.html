@@ -412,7 +412,21 @@ async function loadStudents() {
 
 
 
+function filterStudents() {
+  const search = document.getElementById("studentSearch")
+    .value.toLowerCase();
 
+  const students = document
+    .getElementById("studentList")
+    .children;
+
+  for (const student of students) {
+    student.style.display =
+      student.innerText.toLowerCase().includes(search)
+        ? ""
+        : "none";
+  }
+}
 async function logout() {
   await supabaseClient.auth.signOut();
 
