@@ -659,42 +659,6 @@ async function loadFeeStudents() {
 }
 
 
-async function saveFeeAccount() {
-  const studentId = document.getElementById("feeStudent").value;
-  const year = Number(document.getElementById("feeYear").value);
-  const term = document.getElementById("feeTerm").value;
-  const amount = Number(document.getElementById("feeAmountDue").value);
-  const message = document.getElementById("feeMessage");
-
-  if (!studentId || !year || !term || !amount || amount < 0) {
-    message.innerText = "Please fill in all fields correctly.";
-    return;
-  }
-
-  const { error } = await supabaseClient
-    .from("student_fee_accounts")
-    .insert({
-      student_id: studentId,
-      academic_year: year,
-      term: term,
-      amount_due: amount
-    });
-
-  if (error) {
-    message.innerText = "Error: " + error.message;
-    return;
-  }
-
-  message.innerText = "Fee account saved successfully.";
-
-  document.getElementById("feeYear").value = "";
-  document.getElementById("feeTerm").value = "";
-  document.getElementById("feeAmountDue").value = "";
-
-  loadFeeAccounts();
-}
-
-
 async function loadFeeAccounts() {
   const list = document.getElementById("feeAccountList");
 
@@ -704,18 +668,13 @@ async function loadFeeAccounts() {
     .order("academic_year", { ascending: false });
 
   if (error) {
-    list.innerText = "Could not load fee accounts: " + error.message;
+    list.innerText = error.message;
     return;
   }
 
-  const { data: students, error: studentError } = await supabaseClient
+  const { data: students } = await supabaseClient
     .from("students")
     .select("id, full_name, admission_number");
-
-  if (studentError) {
-    list.innerText = studentError.message;
-    return;
-  }
 
   const { data: payments, error: paymentError } = await supabaseClient
     .from("fee_payments")
@@ -733,6 +692,7 @@ async function loadFeeAccounts() {
 
   list.innerHTML = accounts.map(account => {
     const student = students.find(s => s.id === account.student_id);
+
     const paid = payments
       .filter(p => p.fee_account_id === account.id)
       .reduce((total, p) => total + Number(p.amount), 0);
@@ -742,16 +702,112 @@ async function loadFeeAccounts() {
     return `
       <div class="stat">
         <strong>${escapeApprovalText(student?.full_name || "Unknown student")}</strong>
+
         <p>Admission: ${escapeApprovalText(student?.admission_number || "")}</p>
         <p>Year: ${account.academic_year}</p>
         <p>Term: ${escapeApprovalText(account.term)}</p>
         <p>Fees Required: KSh ${Number(account.amount_due).toLocaleString()}</p>
         <p>Paid: KSh ${paid.toLocaleString()}</p>
         <p>Balance: KSh ${balance.toLocaleString()}</p>
+
+        <hr>
+        <h4>Record Payment</h4>
+
+        <input id="paymentAmount_${account.id}"
+          type="number" min="0.01" step="0.01"
+          placeholder="Amount Paid">
+
+        <select id="paymentMethod_${account.id}">
+          <option value="">Payment Method</option>
+          <option value="M-Pesa">M-Pesa</option>
+          <option value="Cash">Cash</option>
+          <option value="Bank">Bank</option>
+        </select>
+
+        <input id="paymentReference_${account.id}"
+          placeholder="Transaction Reference">
+
+        <button onclick="recordFeePayment('${account.id}')">
+          Save Payment
+        </button>
+
+        <p id="paymentMessage_${account.id}"></p>
       </div>
     `;
   }).join("");
-      }
+}
+  async function recordFeePayment(accountId) {
+  const amount = Number(
+    document.getElementById("paymentAmount_" + accountId).value
+  );
+
+  const method = document.getElementById(
+    "paymentMethod_" + accountId
+  ).value;
+
+  const reference = document.getElementById(
+    "paymentReference_" + accountId
+  ).value.trim();
+
+  const message = document.getElementById(
+    "paymentMessage_" + accountId
+  );
+
+  if (!amount || amount <= 0 || !method) {
+    message.innerText = "Enter a valid amount and payment method.";
+    return;
+  }
+
+  const { data: account, error: accountError } = await supabaseClient
+    .from("student_fee_accounts")
+    .select("amount_due")
+    .eq("id", accountId)
+    .single();
+
+  if (accountError) {
+    message.innerText = accountError.message;
+    return;
+  }
+
+  const { data: payments, error: paymentError } = await supabaseClient
+    .from("fee_payments")
+    .select("amount")
+    .eq("fee_account_id", accountId);
+
+  if (paymentError) {
+    message.innerText = paymentError.message;
+    return;
+  }
+
+  const alreadyPaid = payments.reduce(
+    (total, payment) => total + Number(payment.amount), 0
+  );
+
+  const balance = Number(account.amount_due) - alreadyPaid;
+
+  if (amount > balance) {
+    message.innerText = "Payment exceeds the remaining balance.";
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from("fee_payments")
+    .insert({
+      fee_account_id: accountId,
+      amount: amount,
+      payment_method: method,
+      reference: reference || null
+    });
+
+  if (error) {
+    message.innerText = "Error: " + error.message;
+    return;
+  }
+
+  alert("Payment recorded successfully.");
+
+  await loadFeeAccounts();
+  }
 </script>
 </body>
 </html>
