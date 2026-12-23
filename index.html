@@ -678,7 +678,8 @@ async function loadFeeAccounts() {
 
   const { data: payments, error: paymentError } = await supabaseClient
     .from("fee_payments")
-    .select("fee_account_id, amount");
+    .select("fee_account_id, amount, payment_date, payment_method, reference")
+.order("payment_date", { ascending: false });
 
   if (paymentError) {
     list.innerText = paymentError.message;
@@ -698,7 +699,20 @@ async function loadFeeAccounts() {
       .reduce((total, p) => total + Number(p.amount), 0);
 
     const balance = Number(account.amount_due) - paid;
+const accountPayments = payments.filter(
+  p => p.fee_account_id === account.id
+);
 
+const historyHtml = accountPayments.length
+  ? accountPayments.map(payment => `
+      <div>
+        <p>Amount: KSh ${Number(payment.amount).toLocaleString()}</p>
+        <p>Date: ${payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : "Not available"}</p>
+        <p>Method: ${escapeApprovalText(payment.payment_method || "")}</p>
+        <p>Reference: ${escapeApprovalText(payment.reference || "N/A")}</p>
+      </div>
+    `).join("")
+  : "<p>No payments recorded yet.</p>";
     return `
       <div class="stat">
         <strong>${escapeApprovalText(student?.full_name || "Unknown student")}</strong>
@@ -732,6 +746,9 @@ async function loadFeeAccounts() {
         </button>
 
         <p id="paymentMessage_${account.id}"></p>
+     <hr>
+<h4>Payment History</h4>
+${historyHtml}
       </div>
     `;
   }).join("");
