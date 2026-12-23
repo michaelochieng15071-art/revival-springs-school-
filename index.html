@@ -678,7 +678,7 @@ async function loadFeeAccounts() {
 
   const { data: payments, error: paymentError } = await supabaseClient
     .from("fee_payments")
-    .select("fee_account_id, amount, payment_date, payment_method, reference")
+    .select("id, fee_account_id, amount, payment_date, payment_method, reference")
 .order("payment_date", { ascending: false });
 
   if (paymentError) {
@@ -710,6 +710,9 @@ const historyHtml = accountPayments.length
         <p>Date: ${payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : "Not available"}</p>
         <p>Method: ${escapeApprovalText(payment.payment_method || "")}</p>
         <p>Reference: ${escapeApprovalText(payment.reference || "N/A")}</p>
+      <button onclick="printFeeReceipt('${payment.id}')">
+  Print Receipt
+</button>
       </div>
     `).join("")
   : "<p>No payments recorded yet.</p>";
@@ -825,6 +828,159 @@ ${historyHtml}
 
   await loadFeeAccounts();
   }
+async function printFeeReceipt(paymentId) {
+  const receiptWindow = window.open("", "_blank");
+
+  if (!receiptWindow) {
+    alert("Please allow pop-ups to print receipts.");
+    return;
+  }
+
+  const { data: payment, error } = await supabaseClient
+    .from("fee_payments")
+    .select("*")
+    .eq("id", paymentId)
+    .single();
+
+  if (error) {
+    receiptWindow.close();
+    alert(error.message);
+    return;
+  }
+
+  const { data: account, error: accountError } = await supabaseClient
+    .from("student_fee_accounts")
+    .select("*")
+    .eq("id", payment.fee_account_id)
+    .single();
+
+  if (accountError) {
+    receiptWindow.close();
+    alert(accountError.message);
+    return;
+  }
+
+  const { data: student, error: studentError } = await supabaseClient
+    .from("students")
+    .select("full_name, admission_number")
+    .eq("id", account.student_id)
+    .single();
+
+  if (studentError) {
+    receiptWindow.close();
+    alert(studentError.message);
+    return;
+  }
+
+  const { data: payments } = await supabaseClient
+    .from("fee_payments")
+    .select("amount")
+    .eq("fee_account_id", account.id);
+
+  const totalPaid = (payments || [])
+    .reduce((sum, item) => sum + Number(item.amount), 0);
+
+  const balance = Number(account.amount_due) - totalPaid;
+
+  receiptWindow.document.write(`
+    <html>
+    <head>
+      <title>School Fee Receipt</title>
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          padding: 30px;
+          color: #172554;
+        }
+        .receipt {
+          max-width: 600px;
+          margin: auto;
+          border: 2px solid #173f67;
+          padding: 25px;
+        }
+        h2, h3 { text-align: center; }
+        .center { text-align: center; }
+        .line {
+          border-bottom: 1px solid #999;
+          padding: 10px 0;
+        }
+        button {
+          padding: 12px 25px;
+          background: #173f67;
+          color: white;
+          border: none;
+          margin-top: 20px;
+        }
+        @media print {
+          button { display: none; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="receipt">
+        <h2>REVIVAL SPRINGS SCHOOL KITALE</h2>
+        <h3>SCHOOL FEE PAYMENT RECEIPT</h3>
+
+        <p class="center">
+          Receipt No: ${payment.id}
+        </p>
+
+        <div class="line">
+          Student: ${escapeApprovalText(student.full_name)}
+        </div>
+
+        <div class="line">
+          Admission No: ${escapeApprovalText(student.admission_number)}
+        </div>
+
+        <div class="line">
+          Academic Year: ${account.academic_year}
+        </div>
+
+        <div class="line">
+          Term: ${escapeApprovalText(account.term)}
+        </div>
+
+        <div class="line">
+          Amount Paid: KSh ${Number(payment.amount).toLocaleString()}
+        </div>
+
+        <div class="line">
+          Payment Method: ${escapeApprovalText(payment.payment_method || "")}
+        </div>
+
+        <div class="line">
+          Transaction Reference: ${escapeApprovalText(payment.reference || "N/A")}
+        </div>
+
+        <div class="line">
+          Payment Date: ${payment.payment_date || "N/A"}
+        </div>
+
+        <div class="line">
+          Total Paid: KSh ${totalPaid.toLocaleString()}
+        </div>
+
+        <div class="line">
+          Remaining Balance: KSh ${balance.toLocaleString()}
+        </div>
+
+        <p class="center">
+          Thank you for paying your school fees.
+        </p>
+
+        <p class="center">Authorized School Office</p>
+
+        <div class="center">
+          <button onclick="window.print()">Print Receipt / Save PDF</button>
+        </div>
+      </div>
+    </body>
+    </html>
+  `);
+
+  receiptWindow.document.close();
+}
 </script>
 </body>
 </html>
