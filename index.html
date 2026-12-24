@@ -984,6 +984,53 @@ async function printFeeReceipt(paymentId) {
 
   receiptWindow.document.close();
 }
+async function editFeeAmount(accountId, currentAmount) {
+  const newAmount = prompt(
+    "Enter the new total fees required:",
+    currentAmount
+  );
+
+  if (newAmount === null) return;
+
+  const amount = Number(newAmount);
+
+  if (!Number.isFinite(amount) || amount < 0) {
+    alert("Please enter a valid fee amount.");
+    return;
+  }
+
+  const { data: userData } = await supabaseClient.auth.getUser();
+
+  if (!userData.user) {
+    alert("Please log in first.");
+    return;
+  }
+
+  const { data: roleData, error: roleError } = await supabaseClient
+    .from("school_user_roles")
+    .select("role")
+    .eq("user_id", userData.user.id)
+    .eq("role", "admin")
+    .maybeSingle();
+
+  if (roleError || !roleData) {
+    alert("Only the Administrator can edit fees.");
+    return;
+  }
+
+  const { error } = await supabaseClient
+    .from("student_fee_accounts")
+    .update({ amount_due: amount })
+    .eq("id", accountId);
+
+  if (error) {
+    alert("Could not update fees: " + error.message);
+    return;
+  }
+
+  alert("Fees updated successfully.");
+  await loadFeeAccounts();
+}
 </script>
 </body>
 </html>
