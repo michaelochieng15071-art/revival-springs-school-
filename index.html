@@ -1017,7 +1017,25 @@ async function editFeeAmount(accountId, currentAmount) {
     alert("Only the Administrator can edit fees.");
     return;
   }
+const { data: payments, error: paymentsError } = await supabaseClient
+  .from("fee_payments")
+  .select("amount")
+  .eq("fee_account_id", accountId);
 
+if (paymentsError) {
+  alert("Could not check payment records.");
+  return;
+}
+
+const totalPaid = (payments || []).reduce(
+  (sum, payment) => sum + Number(payment.amount),
+  0
+);
+
+if (amount < totalPaid) {
+  alert("Fees required cannot be less than the amount already paid: KSh " + totalPaid.toLocaleString());
+  return;
+}
   const { error } = await supabaseClient
     .from("student_fee_accounts")
     .update({ amount_due: amount })
