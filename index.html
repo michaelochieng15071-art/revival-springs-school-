@@ -189,7 +189,7 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_PUBLISHABLE_KEY
 );
-
+let editingStudentId = null;
 async function registerUser() {
   const name = document.getElementById("regName").value.trim();
   const email = document.getElementById("regEmail").value.trim();
@@ -724,6 +724,9 @@ const historyHtml = accountPayments.length
         <p>Year: ${account.academic_year}</p>
         <p>Term: ${escapeApprovalText(account.term)}</p>
         <p>Fees Required: KSh ${Number(account.amount_due).toLocaleString()}</p>
+      <button onclick="editFeeAmount('${account.id}', ${Number(account.amount_due)})">
+  Edit Fees Amount
+</button>
         <p>Paid: KSh ${paid.toLocaleString()}</p>
         <p>Balance: KSh ${balance.toLocaleString()}</p>
 
