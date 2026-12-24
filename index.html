@@ -112,7 +112,7 @@ footer {
 <input id="regEmail" type="email" placeholder="Email Address">
 
 <input id="regPhone" type="tel" placeholder="Phone Number">
-
+<input id="regAdmission" placeholder="Child's Admission Number">
 <input id="regPassword" type="password" placeholder="Create Password">
 
 <select id="regRole">
@@ -194,11 +194,12 @@ async function registerUser() {
   const name = document.getElementById("regName").value.trim();
   const email = document.getElementById("regEmail").value.trim();
   const phone = document.getElementById("regPhone").value.trim();
+  const admissionNumber = document.getElementById("regAdmission").value.trim();
   const password = document.getElementById("regPassword").value;
   const role = document.getElementById("regRole").value;
   const message = document.getElementById("regMessage");
 
-  if (!name || !email || !phone || !password) {
+  if (!name || !email || !phone || !password || (role === "Parent" && !admissionNumber)) {
     message.innerText = "Please fill in all fields.";
     return;
   }
@@ -213,7 +214,8 @@ async function registerUser() {
         data: {
           full_name: name,
           phone: phone,
-          requested_role: role
+admission_number: role === "Parent" ? admissionNumber : null,
+requested_role: role
         }
       }
     });
