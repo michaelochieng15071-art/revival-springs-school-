@@ -1051,6 +1051,32 @@ if (amount < totalPaid) {
   alert("Fees updated successfully.");
   await loadFeeAccounts();
 }
+async function resetParentPassword() {
+  const newPassword = prompt("Enter your new password (at least 6 characters):");
+
+  if (!newPassword) return;
+
+  if (newPassword.length < 6) {
+    alert("Password must be at least 6 characters.");
+    return;
+  }
+
+  const { error } = await supabaseClient.auth.updateUser({
+    password: newPassword
+  });
+
+  if (error) {
+    alert("Password reset failed: " + error.message);
+    return;
+  }
+
+  alert("Password updated successfully. You can now log in.");
+}
+supabaseClient.auth.onAuthStateChange(async (event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    await resetParentPassword();
+  }
+});
 </script>
 </body>
 </html>
